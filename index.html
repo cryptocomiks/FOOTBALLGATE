@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFAGATE — Enquête sur les finances du football argentin | Crypto Comics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.browser.min.js"></script>
+<style>
+:root{
+  --ink:#0D0F0D;
+  --ink2:#131613;
+  --panel:#181C18;
+  --paper:#EDEAE2;
+  --paper-dim:rgba(237,234,226,.62);
+  --paper-faint:rgba(237,234,226,.32);
+  --gold:#C3A24B;
+  --sky:#87BEEA;
+  --sky-deep:#5FA8DC;
+  --red:#C0392B;
+  --rule:rgba(237,234,226,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:'Source Serif 4',serif;
+  font-size:1.06rem;
+  line-height:1.75;
+  overflow-x:hidden;
+}
+::selection{background:var(--gold);color:var(--ink)}
+
+/* ===== PELOUSE EN FILIGRANE (parallaxe) ===== */
+.pitch{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.pitch-strips{
+  position:absolute;left:0;right:0;top:0;height:560vh;
+  background:repeating-linear-gradient(180deg, rgba(237,234,226,.012) 0 160px, transparent 160px 320px);
+  will-change:transform;
+}
+.pitch-marks{position:absolute;left:0;right:0;top:0;height:560vh;will-change:transform}
+.pm{position:absolute;left:50%;transform:translateX(-50%);border:1.5px solid rgba(237,234,226,.055)}
+.pm-half{top:120vh;width:94vw;height:0;border-width:1px 0 0}
+.pm-circle{top:calc(120vh - 13vw);width:26vw;height:26vw;border-radius:50%}
+.pm-spot{top:120vh;width:6px;height:6px;margin-top:-3px;background:rgba(237,234,226,.07);border:none;border-radius:50%}
+.pm-box{top:240vh;width:56vw;height:22vw;border-top:none}
+.pm-box-in{top:240vh;width:26vw;height:10vw;border-top:none}
+.pm-arc{top:calc(240vh + 22vw);width:18vw;height:9vw;border-radius:0 0 18vw 18vw;border-top:none}
+.pm-half2{top:360vh;width:94vw;height:0;border-width:1px 0 0}
+.pm-circle2{top:calc(360vh - 13vw);width:26vw;height:26vw;border-radius:50%}
+.pm-goalbox{top:495vh;width:44vw;height:16vw;border-bottom:none}
+.pm-goal{top:calc(495vh - 3.5vw);width:16vw;height:3.5vw;border-bottom:none;border-color:rgba(195,162,75,.22)}
+
+/* ===== BARRE / CHRONO ===== */
+.matchbar{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:rgba(13,15,13,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--rule);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.65rem 1.4rem;
+}
+.matchbar .brand{font-family:'Oswald',sans-serif;font-weight:600;font-size:.82rem;letter-spacing:.22em;text-transform:uppercase}
+.matchbar .brand em{color:var(--gold);font-style:normal}
+.matchbar .minute{font-family:'JetBrains Mono',monospace;font-size:.78rem;font-weight:700;color:var(--gold)}
+.progress{position:fixed;top:0;left:0;height:3px;z-index:101;width:0;
+  background:linear-gradient(90deg,var(--sky) 0 33%, var(--paper) 33% 66%, var(--sky) 66%);
+}
+/* ballon sur la barre de progression */
+.progress-ball{
+  position:fixed;top:-6px;left:0;z-index:102;width:15px;height:15px;pointer-events:none;
+  transform:translateX(-8px);
+}
+
+/* ===== BALLON (SVG réutilisé) ===== */
+.ball-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+
+/* ballon qui rebondit sur les titres */
+.title-line{position:relative;display:block}
+.bounce-ball{
+  position:absolute;left:72%;top:-38px;width:34px;height:34px;pointer-events:none;opacity:0;
+}
+.on-title .bounce-ball{animation:ballDrop 2.3s cubic-bezier(.3,.5,.5,1) .35s forwards}
+.bounce-ball .ball-svg{animation:none}
+.on-title .bounce-ball .ball-svg{animation:ballSpin 2.3s linear .35s forwards}
+@keyframes ballDrop{
+  0%   {opacity:0;transform:translateY(-260px)}
+  4%   {opacity:1}
+  26%  {transform:translateY(0) scaleY(1)}
+  29%  {transform:translateY(4px) scaleY(.82) scaleX(1.14)}
+  32%  {transform:translateY(0) scaleY(1)}
+  48%  {transform:translateY(-110px)}
+  64%  {transform:translateY(0)}
+  66%  {transform:translateY(3px) scaleY(.88) scaleX(1.08)}
+  68%  {transform:translateY(0)}
+  79%  {transform:translateY(-42px)}
+  90%  {transform:translateY(0)}
+  100% {opacity:1;transform:translateY(0)}
+}
+@keyframes ballSpin{to{transform:rotate(540deg)}}
+
+/* ===== TYPO ===== */
+.mono{font-family:'JetBrains Mono',monospace}
+.kicker{
+  font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;
+  letter-spacing:.32em;text-transform:uppercase;color:var(--gold);
+}
+.chapter-num{
+  font-family:'Oswald',sans-serif;font-weight:700;font-size:.85rem;letter-spacing:.18em;
+  color:var(--paper-faint);text-transform:uppercase;
+  display:flex;align-items:center;gap:1rem;margin-bottom:1.6rem;
+}
+/* bandes albiceleste */
+.chapter-num .tri{display:inline-flex;flex-direction:column;gap:2px;width:30px}
+.chapter-num .tri i{height:3px;background:var(--sky-deep);border-radius:1px}
+.chapter-num .tri i:nth-child(2){background:var(--paper)}
+.chapter-num::after{content:'';flex:1;height:1px;background:var(--rule)}
+h2{
+  font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;
+  font-size:clamp(1.9rem,4.6vw,3.1rem);line-height:1.06;
+  margin-bottom:1.6rem;position:relative;
+}
+h2 .accent{color:var(--gold)}
+h2 .accent-sky{color:var(--sky)}
+.standfirst{
+  font-size:clamp(1.12rem,2.2vw,1.32rem);line-height:1.6;color:var(--paper-dim);
+  max-width:64ch;
+}
+.standfirst strong{color:var(--paper);font-weight:600}
+.standfirst .hook{color:var(--gold);font-weight:600}
+p.txt{color:var(--paper-dim);max-width:66ch;margin-top:1.3rem}
+p.txt strong{color:var(--paper);font-weight:600}
+.dropcap::first-letter{
+  font-family:'Oswald',sans-serif;font-weight:700;font-size:3.6em;float:left;
+  line-height:.82;padding:.06em .12em 0 0;color:var(--gold);
+}
+
+/* ===== LAYOUT ===== */
+section{max-width:1100px;margin:0 auto;padding:6.5rem 1.6rem}
+.narrow{max-width:780px;margin-left:auto;margin-right:auto}
+
+/* ===== HERO ===== */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;
+  position:relative;padding:0;max-width:none;
+  background:
+    radial-gradient(ellipse 120% 70% at 50% 115%, rgba(135,190,234,.13), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 15% -5%, rgba(195,162,75,.10), transparent 60%),
+    linear-gradient(180deg,#0A0C0A, var(--ink) 70%);
+  overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;opacity:.5;pointer-events:none;
+  background-image:radial-gradient(rgba(237,234,226,.05) 1px, transparent 1px);
+  background-size:26px 26px;
+}
+/* Sol de Mayo en filigrane */
+.sol{
+  position:absolute;top:6%;right:-8%;width:44vw;max-width:560px;aspect-ratio:1;
+  opacity:.07;pointer-events:none;animation:solSpin 120s linear infinite;
+}
+@keyframes solSpin{to{transform:rotate(360deg)}}
+.hero-inner{position:relative;max-width:1100px;margin:0 auto;width:100%;padding:8rem 1.6rem 5rem}
+.stars{display:flex;gap:.55rem;margin-bottom:1.1rem}
+.stars svg{width:19px;height:19px;fill:var(--gold)}
+.hero .kicker{display:block;margin-bottom:1.6rem}
+.hero h1{
+  font-family:'Oswald',sans-serif;font-weight:700;text-transform:uppercase;
+  font-size:clamp(3.6rem,14vw,11rem);line-height:.9;position:relative;display:inline-block;
+}
+.hero h1 .grad{
+  background:linear-gradient(180deg,var(--paper) 40%, var(--sky) 130%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero h1 .thin{font-weight:400;color:var(--paper-faint);display:block;font-size:.3em;letter-spacing:.28em;margin-top:1.2rem;-webkit-text-fill-color:var(--paper-faint)}
+/* ballon du hero */
+.hero-ball{position:absolute;top:-120px;right:-58px;width:64px;height:64px;opacity:0;animation:heroBall 2.8s cubic-bezier(.3,.5,.5,1) .8s forwards}
+.hero-ball .ball-svg{animation:ballSpin 2.8s linear .8s forwards}
+@keyframes heroBall{
+  0%{opacity:0;transform:translateY(-320px)}
+  5%{opacity:1}
+  30%{transform:translateY(0) scaleY(1)}
+  33%{transform:translateY(6px) scaleY(.8) scaleX(1.16)}
+  36%{transform:translateY(0)}
+  52%{transform:translateY(-130px)}
+  68%{transform:translateY(0)}
+  70%{transform:translateY(4px) scaleY(.87) scaleX(1.1)}
+  72%{transform:translateY(0)}
+  83%{transform:translateY(-48px)}
+  94%{transform:translateY(0)}
+  100%{opacity:1;transform:translateY(0)}
+}
+.hero-deck{
+  margin-top:2.6rem;display:grid;grid-template-columns:1.4fr 1fr;gap:3rem;align-items:end;
+  border-top:1px solid var(--rule);padding-top:2rem;position:relative;
+}
+.hero-deck .lede{font-size:1.15rem;color:var(--paper-dim);max-width:56ch}
+.hero-deck .lede strong{color:var(--paper)}
+.datastack{display:flex;flex-direction:column;gap:.9rem}
+.datum{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--rule);padding-bottom:.55rem}
+.datum .k{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-faint)}
+.datum .v{font-family:'Oswald',sans-serif;font-weight:600;font-size:1.35rem;color:var(--gold)}
+@media(max-width:820px){.hero-deck{grid-template-columns:1fr}.sol{width:70vw;right:-25%}}
+
+/* ===== BANDEAU DISCLAIMER ===== */
+.notice{
+  border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  background:var(--ink2);text-align:center;
+  padding:.85rem 1.4rem;font-family:'JetBrains Mono',monospace;
+  font-size:.7rem;letter-spacing:.14em;color:var(--paper-faint);text-transform:uppercase;
+}
+.notice b{color:var(--gold);font-weight:700}
+
+/* ===== EXERGUE ===== */
+.pullquote{
+  margin:3.2rem 0;padding:0 0 0 2rem;position:relative;
+  font-size:clamp(1.3rem,2.8vw,1.7rem);line-height:1.45;font-style:italic;color:var(--paper);
+  max-width:58ch;
+}
+.pullquote::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,var(--sky-deep) 0 33%, var(--paper) 33% 66%, var(--sky-deep) 66%);
+  border-radius:2px;
+}
+.pullquote .src{display:block;margin-top:1rem;font-style:normal;font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-faint)}
+
+/* ===== DOSSIER / ACTEURS ===== */
+.dossier{margin-top:3rem;border-top:2px solid var(--paper)}
+.d-row{
+  display:grid;grid-template-columns:190px 1fr;gap:2rem;align-items:start;
+  padding:1.9rem 0;border-bottom:1px solid var(--rule);
+  transition:background .3s ease;
+}
+.d-row:hover{background:rgba(237,234,226,.025)}
+.d-row .who{font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;font-size:1.12rem;line-height:1.25}
+.d-row .who .tag{display:block;font-family:'JetBrains Mono',monospace;font-weight:400;font-size:.64rem;letter-spacing:.2em;color:var(--gold);margin-top:.5rem;text-transform:uppercase}
+.d-row .who .tag.adv{color:var(--sky)}
+.d-row .what{color:var(--paper-dim);font-size:.99rem;max-width:66ch}
+.d-row .what strong{color:var(--paper)}
+@media(max-width:680px){.d-row{grid-template-columns:1fr;gap:.7rem}}
+
+/* ===== CIRCUIT DE L'ARGENT ===== */
+.circuit{
+  margin-top:3rem;background:var(--panel);border:1px solid var(--rule);border-radius:4px;
+  padding:3rem 2rem;
+}
+.circuit-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2.6rem;flex-wrap:wrap;gap:.6rem}
+.circuit-head .t{font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;font-size:1.1rem;letter-spacing:.06em}
+.circuit-head .s{font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.18em;color:var(--paper-faint);text-transform:uppercase}
+.c-flow{display:flex;flex-direction:column;align-items:stretch;max-width:640px;margin:0 auto}
+.c-node{
+  display:grid;grid-template-columns:14px 1fr auto;gap:1.2rem;align-items:center;
+  padding:1.15rem 1.4rem;border:1px solid var(--rule);border-radius:3px;background:var(--ink);
+}
+.c-node .dot{width:10px;height:10px;border-radius:50%;background:var(--sky)}
+.c-node.gold .dot{background:var(--gold)}
+.c-node.red{border-color:rgba(192,57,43,.5)}
+.c-node.red .dot{background:var(--red)}
+.c-node .n{font-family:'Oswald',sans-serif;font-weight:500;text-transform:uppercase;font-size:.98rem;letter-spacing:.03em}
+.c-node .n small{display:block;font-family:'Source Serif 4',serif;text-transform:none;letter-spacing:0;color:var(--paper-dim);font-size:.84rem;margin-top:.2rem;font-weight:400}
+.c-node .amt{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.95rem;color:var(--gold);white-space:nowrap}
+.c-node.red .amt{color:var(--red)}
+.c-link{width:1px;height:44px;background:var(--rule);margin-left:calc(1.4rem + 5px);position:relative}
+.c-link::after{content:'';position:absolute;bottom:0;left:-3.5px;border:4px solid transparent;border-top-color:var(--paper-faint)}
+.c-branchlabel{
+  font-family:'JetBrains Mono',monospace;font-size:.64rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--paper-faint);margin:.4rem 0 .4rem calc(1.4rem + 14px + 1.2rem);
+}
+
+/* ===== STATS & CHARTS ===== */
+.figures{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:3rem;border-top:2px solid var(--paper)}
+.fig{padding:1.8rem 1.2rem 1.8rem 0;border-bottom:1px solid var(--rule)}
+.fig+.fig{padding-left:1.6rem;border-left:1px solid var(--rule)}
+.fig .v{font-family:'Oswald',sans-serif;font-weight:700;font-size:clamp(1.8rem,3.6vw,2.7rem);color:var(--paper);line-height:1}
+.fig .v em{font-style:normal;color:var(--gold)}
+.fig .l{font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-faint);margin-top:.7rem;line-height:1.6}
+@media(max-width:820px){.figures{grid-template-columns:1fr 1fr}.fig:nth-child(3){border-left:none;padding-left:0}}
+@media(max-width:480px){.figures{grid-template-columns:1fr}.fig+.fig{border-left:none;padding-left:0}}
+
+.chart-duo{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:3.4rem}
+.chartbox{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:2rem;position:relative;overflow:hidden}
+.chartbox::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--sky-deep) 0 33%, var(--paper) 33% 66%, var(--sky-deep) 66%)}
+.chartbox h4{font-family:'Oswald',sans-serif;font-weight:500;text-transform:uppercase;font-size:.92rem;letter-spacing:.08em;margin-bottom:.4rem}
+.chartbox .cap{font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.14em;color:var(--paper-faint);text-transform:uppercase;margin-bottom:1.6rem}
+.cbx{position:relative;height:270px}
+@media(max-width:820px){.chart-duo{grid-template-columns:1fr}}
+
+/* ===== CHRONOLOGIE ===== */
+.chrono{margin-top:3rem;border-top:2px solid var(--paper)}
+.ch-row{
+  display:grid;grid-template-columns:150px 1fr;gap:2rem;padding:1.8rem 0;border-bottom:1px solid var(--rule);
+}
+.ch-row .when{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.8rem;letter-spacing:.1em;color:var(--gold);padding-top:.25rem}
+.ch-row.hot .when{color:var(--red)}
+.ch-row h4{font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;font-size:1.08rem;margin-bottom:.4rem}
+.ch-row p{color:var(--paper-dim);font-size:.97rem;max-width:62ch}
+@media(max-width:640px){.ch-row{grid-template-columns:1fr;gap:.5rem}}
+
+/* ===== AFFAIRES PARALLÈLES ===== */
+.parallel{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:3rem}
+.p-item{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:2.2rem;position:relative}
+.p-item::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.p-item.y::before{background:var(--gold)}
+.p-item.r::before{background:var(--red)}
+.p-item .p-k{font-family:'JetBrains Mono',monospace;font-size:.64rem;letter-spacing:.24em;text-transform:uppercase;margin-bottom:1rem}
+.p-item.y .p-k{color:var(--gold)}
+.p-item.r .p-k{color:var(--red)}
+.p-item h4{font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;font-size:1.15rem;margin-bottom:.8rem;line-height:1.25}
+.p-item p{color:var(--paper-dim);font-size:.95rem}
+.p-item p strong{color:var(--paper)}
+@media(max-width:760px){.parallel{grid-template-columns:1fr}}
+
+/* ===== FINALE : LE BUT ===== */
+.finale{
+  max-width:none;text-align:center;padding:11rem 1.6rem 9rem;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse 90% 70% at 50% 100%, rgba(195,162,75,.08), transparent 60%);
+}
+.finale .kicker{display:block;margin-bottom:2rem}
+.trophy{width:70px;height:auto;margin:0 auto 1.8rem;display:block;opacity:0;transform:translateY(20px);transition:opacity .8s ease .3s, transform .8s ease .3s}
+.finale.scored .trophy{opacity:.9;transform:none}
+.goal-word{
+  font-family:'Oswald',sans-serif;font-weight:700;text-transform:uppercase;
+  font-size:clamp(4rem,17vw,13rem);line-height:.9;
+  background:linear-gradient(180deg,var(--paper) 45%, rgba(237,234,226,.25));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  opacity:0;transform:scale(.86);transition:opacity .7s ease, transform .7s cubic-bezier(.16,1.2,.3,1);
+}
+.finale.scored .goal-word{opacity:1;transform:scale(1)}
+.finale .verdict{margin:2.6rem auto 0;max-width:56ch;font-size:1.14rem;color:var(--paper-dim)}
+.finale .verdict strong{color:var(--paper)}
+.net{
+  position:absolute;inset:auto 0 0 0;height:38%;opacity:.05;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(237,234,226,1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(237,234,226,1) 1px, transparent 1px);
+  background-size:26px 26px;
+  mask-image:linear-gradient(180deg,transparent,#000 40%);
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 40%);
+}
+
+/* ===== FOOTER ===== */
+footer{border-top:1px solid var(--rule);background:#0A0C0A;padding:4.5rem 1.6rem;margin-top:0}
+.f-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr;gap:3rem;align-items:center}
+.f-brand{font-family:'Oswald',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.6rem;letter-spacing:.06em}
+.f-brand em{color:var(--gold);font-style:normal}
+.f-inner p{color:var(--paper-dim);font-size:.95rem;margin-top:.7rem;max-width:48ch}
+.tg{
+  justify-self:end;display:inline-flex;align-items:center;gap:.7rem;
+  font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.1em;font-size:.85rem;
+  color:var(--ink);background:var(--gold);text-decoration:none;padding:1rem 2.1rem;border-radius:2px;
+  transition:background .25s ease, transform .25s ease;
+}
+.tg:hover{background:#D6B860;transform:translateY(-2px)}
+.f-legal{max-width:1100px;margin:3rem auto 0;border-top:1px solid var(--rule);padding-top:1.6rem;font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.08em;color:var(--paper-faint);line-height:1.9}
+@media(max-width:760px){.f-inner{grid-template-columns:1fr}.tg{justify-self:start}}
+
+/* ===== REVEAL ===== */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.6,.2,1), transform .9s cubic-bezier(.2,.6,.2,1)}
+.reveal.on{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .hero-ball,.bounce-ball,.sol{animation:none !important;opacity:0 !important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- SVG du ballon, défini une fois -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="football">
+      <circle cx="50" cy="50" r="48" fill="#EDEAE2"/>
+      <circle cx="50" cy="50" r="48" fill="none" stroke="#0D0F0D" stroke-width="3"/>
+      <polygon points="50,32 66,44 60,63 40,63 34,44" fill="#0D0F0D"/>
+      <polygon points="50,2 62,10 50,20 38,10" fill="#0D0F0D"/>
+      <polygon points="93,35 96,50 84,54 78,41" fill="#0D0F0D"/>
+      <polygon points="7,35 22,41 16,54 4,50" fill="#0D0F0D"/>
+      <polygon points="70,92 56,96 58,83 71,80" fill="#0D0F0D"/>
+      <polygon points="30,92 29,80 42,83 44,96" fill="#0D0F0D"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="pitch" aria-hidden="true">
+  <div class="pitch-strips" id="pitchStrips"></div>
+  <div class="pitch-marks" id="pitchMarks">
+    <div class="pm pm-circle"></div>
+    <div class="pm pm-half"></div>
+    <div class="pm pm-spot"></div>
+    <div class="pm pm-box"></div>
+    <div class="pm pm-box-in"></div>
+    <div class="pm pm-arc"></div>
+    <div class="pm pm-circle2"></div>
+    <div class="pm pm-half2"></div>
+    <div class="pm pm-goalbox"></div>
+    <div class="pm pm-goal"></div>
+  </div>
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="progress-ball" id="progressBall"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></div>
+<nav class="matchbar">
+  <div class="brand">CRYPTO<em>COMICS</em> · ENQUÊTE</div>
+  <div class="minute" id="minute">0' — COUP D'ENVOI</div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <!-- Sol de Mayo -->
+  <svg class="sol" viewBox="0 0 200 200" aria-hidden="true">
+    <g fill="#C3A24B">
+      <circle cx="100" cy="100" r="34"/>
+      <g id="rays">
+        <polygon points="100,8 106,60 94,60"/>
+        <polygon points="100,8 112,58 100,52" transform="rotate(11.25 100 100)" opacity=".7"/>
+      </g>
+    </g>
+    <g fill="#C3A24B">
+      <use href="#rays" transform="rotate(22.5 100 100)"/>
+      <use href="#rays" transform="rotate(45 100 100)"/>
+      <use href="#rays" transform="rotate(67.5 100 100)"/>
+      <use href="#rays" transform="rotate(90 100 100)"/>
+      <use href="#rays" transform="rotate(112.5 100 100)"/>
+      <use href="#rays" transform="rotate(135 100 100)"/>
+      <use href="#rays" transform="rotate(157.5 100 100)"/>
+      <use href="#rays" transform="rotate(180 100 100)"/>
+      <use href="#rays" transform="rotate(202.5 100 100)"/>
+      <use href="#rays" transform="rotate(225 100 100)"/>
+      <use href="#rays" transform="rotate(247.5 100 100)"/>
+      <use href="#rays" transform="rotate(270 100 100)"/>
+      <use href="#rays" transform="rotate(292.5 100 100)"/>
+      <use href="#rays" transform="rotate(315 100 100)"/>
+      <use href="#rays" transform="rotate(337.5 100 100)"/>
+    </g>
+  </svg>
+
+  <div class="hero-inner">
+    <div class="stars" title="Triple champion du monde">
+      <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+    </div>
+    <span class="kicker">Enquête · Football &amp; Finance · Coupe du Monde 2026</span>
+    <h1><span class="grad">AFAGATE</span>
+      <span class="hero-ball" aria-hidden="true"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></span>
+      <span class="thin">Le match se joue hors du terrain</span>
+    </h1>
+    <div class="hero-deck">
+      <p class="lede">Le champion du monde défend son titre sur le sol américain. Et pendant que le stade chante, <strong>le FBI trace les millions de sa fédération</strong>. Une société-écran en Floride. Cinq banques. 57 millions de dollars que personne ne sait expliquer. Voici l'histoire que l'AFA aurait préféré que vous ne lisiez jamais.</p>
+      <div class="datastack">
+        <div class="datum"><span class="k">Fonds tracés</span><span class="v">260 M$</span></div>
+        <div class="datum"><span class="k">Flux inexpliqués</span><span class="v">57 M$</span></div>
+        <div class="datum"><span class="k">Banques US</span><span class="v">5</span></div>
+        <div class="datum"><span class="k">Statut</span><span class="v" style="font-size:1rem">Enquête préliminaire</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="notice"><b>Avertissement</b> — enquête au stade préliminaire · aucune inculpation prononcée · présomption d'innocence pour toutes les personnes citées</div>
+
+<!-- ================= CH 01 ================= -->
+<section class="reveal narrow">
+  <div class="chapter-num"><span class="tri"><i></i><i></i><i></i></span>Chapitre 01 — Les faits</div>
+  <h2 class="ball-target"><span class="title-line">Un séisme en plein <span class="accent">Mondial</span><span class="bounce-ball" aria-hidden="true"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></span></span></h2>
+  <p class="standfirst">6 juillet, 78ᵉ minute : l'Argentine est menée 2-0 par l'Égypte. Elle renverse tout et gagne 3-2. Le pays exulte. <span class="hook">Douze heures plus tard, La Nación lâche sa bombe</span> : le FBI recueille des témoignages sur les finances de l'AFA.</p>
+  <p class="txt dropcap">Les mots employés par les enquêteurs fédéraux ne laissent aucune place au doute : <strong>blanchiment d'argent</strong> et <strong>fraude bancaire</strong>. Et l'affaire ne sort pas de nulle part. Dès septembre 2024, la justice argentine avait discrètement transmis à Washington des informations sur des « zones de risque potentielles » liées à la fédération. En 2025, trois procureurs du Département de la Justice ouvrent une enquête préliminaire. Aujourd'hui, elle s'accélère — au moment précis où la délégation argentine foule le sol américain.</p>
+  <p class="txt">L'ironie est cruelle : l'organisation qui a porté l'Argentine sur le toit du monde a fait transiter ses centaines de millions par le système bancaire <strong>le plus surveillé de la planète</strong>, pendant que son propre pays appliquait l'un des contrôles des changes les plus stricts au monde.</p>
+  <div class="pullquote">« Quand le FBI ouvre cinq comptes bancaires et commence à tracer les flux d'une fédération étrangère, ce n'est plus une vérification de routine. »
+    <span class="src">Source proche du dossier, citée par la presse — New York</span>
+  </div>
+</section>
+
+<!-- ================= CH 02 ================= -->
+<section class="reveal">
+  <div class="chapter-num"><span class="tri"><i></i><i></i><i></i></span>Chapitre 02 — Les protagonistes</div>
+  <h2 class="ball-target"><span class="title-line">Le dossier, <span class="accent">pièce par pièce</span><span class="bounce-ball" aria-hidden="true"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></span></span></h2>
+  <p class="standfirst">Un président tout-puissant. Un trésorier dans l'ombre. Un producteur de théâtre en Floride. Un dénonciateur. <span class="hook">Six noms suffisent à raconter cette affaire</span> — les voici, un par un.</p>
+
+  <div class="dossier">
+    <div class="d-row">
+      <div class="who">Claudio « Chiqui » Tapia<span class="tag">Président de l'AFA</span></div>
+      <div class="what">L'homme fort du football argentin depuis 2017, celui qui a soulevé la Coupe au Qatar. Au cœur des investigations du DOJ. Déjà mis en cause en Argentine dans une affaire fiscale distincte, avec <strong>interdiction de sortie du territoire</strong> — suspendue exceptionnellement pour le Mondial par le juge Diego Amarante.</div>
+    </div>
+    <div class="d-row">
+      <div class="who">Pablo Toviggino<span class="tag">Trésorier de l'AFA</span></div>
+      <div class="what">Le gardien des comptes. Selon la documentation bancaire analysée par La Nación, des sociétés liées à lui et à son <strong>entourage familial</strong> figureraient parmi les bénéficiaires des flux sans justification économique identifiable.</div>
+    </div>
+    <div class="d-row">
+      <div class="who">TourProdEnter LLC<span class="tag">Société de perception · Floride</span></div>
+      <div class="what">Le maillon central. Dirigée par le producteur de théâtre <strong>Javier Faroni</strong> et son épouse <strong>Erica Gillette</strong> — pas exactement le profil type pour gérer les contrats Adidas et Warner d'une fédération. Rémunération : <strong>30 % des recettes nettes</strong>, plus 10 % de commission logistique.</div>
+    </div>
+    <div class="d-row">
+      <div class="who">Guillermo Tofoni<span class="tag adv">Dénonciateur</span></div>
+      <div class="what">L'homme par qui tout arrive. Cet homme d'affaires du football a signalé la structure financière aux autorités. Entendu <strong>près de trois heures</strong> par les procureurs et les agents du FBI spécialisés en criminalité financière.</div>
+    </div>
+    <div class="d-row">
+      <div class="who">FBI &amp; DOJ<span class="tag adv">Enquêteurs fédéraux</span></div>
+      <div class="what">Leur arme décisive : la <strong>compétence universelle sur toute transaction en dollars</strong>. La même qui a fait tomber la FIFA en 2015. Prochaine étape envisagée — la convocation d'anciens responsables gouvernementaux argentins.</div>
+    </div>
+    <div class="d-row">
+      <div class="who">La Nación<span class="tag adv">Révélation</span></div>
+      <div class="what">Le quotidien argentin a passé les relevés bancaires au peigne fin et publié l'enquête le 7 juillet 2026, relayée par Fox et Infobae — une onde de choc mondiale, en pleine compétition.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH 03 ================= -->
+<section class="reveal">
+  <div class="chapter-num"><span class="tri"><i></i><i></i><i></i></span>Chapitre 03 — Le mécanisme</div>
+  <h2 class="ball-target"><span class="title-line">Suivez <span class="accent">l'argent</span><span class="bounce-ball" aria-hidden="true"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></span></span></h2>
+  <p class="standfirst">D'un contrat Adidas jusqu'à un particulier touchant des aides sociales à Bariloche : <span class="hook">voici, étape par étape, le trajet des fonds</span> reconstitué d'après les relevés bancaires consultés par La Nación.</p>
+
+  <div class="circuit">
+    <div class="circuit-head">
+      <span class="t">Flux financiers 2022–2026</span>
+      <span class="s">Reconstitution · Sources : La Nación, Infobae</span>
+    </div>
+    <div class="c-flow">
+      <div class="c-node">
+        <span class="dot"></span>
+        <span class="n">Recettes commerciales AFA<small>Contrats Adidas, Warner, sponsoring international, droits</small></span>
+        <span class="amt"></span>
+      </div>
+      <div class="c-link"></div>
+      <div class="c-node gold">
+        <span class="dot"></span>
+        <span class="n">TourProdEnter LLC<small>Agent de perception exclusif — commission 30 % + 10 % logistique</small></span>
+        <span class="amt">−40 %</span>
+      </div>
+      <div class="c-link"></div>
+      <div class="c-node">
+        <span class="dot"></span>
+        <span class="n">Cinq banques américaines<small>Citibank · Bank of America · JP Morgan · Synovus · PNC</small></span>
+        <span class="amt">≥ 260 M$</span>
+      </div>
+      <div class="c-link"></div>
+      <div class="c-branchlabel">Répartition constatée dans les relevés</div>
+      <div class="c-node">
+        <span class="dot"></span>
+        <span class="n">Dépenses opérationnelles identifiables<small>Fonctionnement de la fédération — partiellement traçable</small></span>
+        <span class="amt">~203 M$</span>
+      </div>
+      <div class="c-link"></div>
+      <div class="c-node red">
+        <span class="dot"></span>
+        <span class="n">Bénéficiaires sans contrepartie économique<small>Sociétés liées au trésorier et à sa famille · famille du « guide spirituel » de la sélection · particuliers sous aides sociales, sans lien avec le football</small></span>
+        <span class="amt">~57 M$</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH 04 ================= -->
+<section class="reveal">
+  <div class="chapter-num"><span class="tri"><i></i><i></i><i></i></span>Chapitre 04 — Les chiffres</div>
+  <h2 class="ball-target"><span class="title-line">L'ampleur, <span class="accent">en données</span><span class="bounce-ball" aria-hidden="true"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></span></span></h2>
+  <p class="standfirst">Pour saisir l'échelle : <span class="hook">57 millions de dollars, c'est plus que le budget annuel de la plupart des clubs argentins de première division</span>. Et c'est la partie que personne ne sait justifier.</p>
+
+  <div class="figures">
+    <div class="fig"><div class="v">260 <em>M$</em></div><div class="l">de recettes AFA gérées par TourProdEnter via les banques US</div></div>
+    <div class="fig"><div class="v">57 <em>M$</em></div><div class="l">versés sans justification économique identifiable</div></div>
+    <div class="fig"><div class="v">300 <em>M$+</em></div><div class="l">de flux totaux tracés par les enquêteurs fédéraux</div></div>
+    <div class="fig"><div class="v">4 <em>ans</em></div><div class="l">de commissions de 30 % prélevées sur les recettes internationales</div></div>
+  </div>
+
+  <div class="chart-duo">
+    <div class="chartbox">
+      <h4>Destination des fonds</h4>
+      <div class="cap">260 M$ transitant par TourProdEnter — en M$</div>
+      <div class="cbx"><canvas id="donut"></canvas></div>
+    </div>
+    <div class="chartbox">
+      <h4>Le coût de l'intermédiaire</h4>
+      <div class="cap">Sur 100 $ de recettes internationales — en $</div>
+      <div class="cbx"><canvas id="bars"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH 05 ================= -->
+<section class="reveal">
+  <div class="chapter-num"><span class="tri"><i></i><i></i><i></i></span>Chapitre 05 — La chronologie</div>
+  <h2 class="ball-target"><span class="title-line">De l'alerte discrète <span class="accent">au séisme</span><span class="bounce-ball" aria-hidden="true"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></span></span></h2>
+  <p class="standfirst">Vingt-deux mois entre le premier signalement et la déflagration publique. <span class="hook">Pendant tout ce temps, l'AFA préparait… un Mondial aux États-Unis.</span></p>
+
+  <div class="chrono">
+    <div class="ch-row">
+      <div class="when">SEPT. 2024</div>
+      <div><h4>L'alerte argentine</h4><p>La justice argentine transmet à Washington des informations sur des « zones de risque potentielles » liées à l'AFA. Le dossier traverse l'Atlantique en silence.</p></div>
+    </div>
+    <div class="ch-row">
+      <div class="when">2025</div>
+      <div><h4>Ouverture de l'enquête préliminaire</h4><p>Trois procureurs fédéraux du Département de la Justice se saisissent des opérations de l'AFA sur le sol américain. Personne n'en sait rien — pas même la presse.</p></div>
+    </div>
+    <div class="ch-row hot">
+      <div class="when">JUIL. 2026</div>
+      <div><h4>Le FBI accélère, en plein Mondial</h4><p>Les agents recueillent des témoignages. Guillermo Tofoni est entendu près de trois heures. Le 7 juillet, La Nación publie ses révélations — pendant que l'Argentine se qualifie pour les quarts.</p></div>
+    </div>
+    <div class="ch-row hot">
+      <div class="when">À VENIR</div>
+      <div><h4>La décision du DOJ</h4><p>Le Département de la Justice doit trancher : transformer l'enquête préliminaire en mise en accusation pénale formelle, ou non. D'anciens responsables gouvernementaux argentins pourraient être convoqués.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH 06 ================= -->
+<section class="reveal">
+  <div class="chapter-num"><span class="tri"><i></i><i></i><i></i></span>Chapitre 06 — Les affaires parallèles</div>
+  <h2 class="ball-target"><span class="title-line">Tapia jouait déjà <span class="accent">sous la menace</span><span class="bounce-ball" aria-hidden="true"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></span></span></h2>
+  <p class="standfirst">Détail que peu de supporters connaissent : <span class="hook">le président de l'AFA n'avait légalement pas le droit de quitter l'Argentine</span>. Il n'assiste au Mondial que sur dérogation d'un juge.</p>
+
+  <div class="parallel">
+    <div class="p-item y">
+      <div class="p-k">Procédure argentine · En cours</div>
+      <h4>L'affaire fiscale des cotisations</h4>
+      <p>L'AFA et Tapia sont poursuivis pour <strong>rétention indue de cotisations fiscales et de sécurité sociale</strong> liées aux clubs — un dossier portant sur plus de <strong>19 000 milliards de pesos</strong> de fonds fiscaux et de prévoyance, assorti de saisies de 350 millions de pesos.</p>
+    </div>
+    <div class="p-item r">
+      <div class="p-k">Mesure restrictive · Active</div>
+      <h4>Interdit de quitter l'Argentine</h4>
+      <p>Dans ce cadre, Tapia est frappé d'une <strong>interdiction de sortie du territoire</strong>. Sa présence au Mondial ne tient qu'à une autorisation exceptionnelle du juge Diego Amarante. En mai 2026, la cour d'appel a rejeté son recours, déposé hors délai — un revers procédural majeur.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH 07 ================= -->
+<section class="reveal narrow">
+  <div class="chapter-num"><span class="tri"><i></i><i></i><i></i></span>Chapitre 07 — La perspective</div>
+  <h2 class="ball-target"><span class="title-line">Le fantôme du <span class="accent">FIFA Gate</span><span class="bounce-ball" aria-hidden="true"><svg class="ball-svg" viewBox="0 0 100 100"><use href="#football"/></svg></span></span></h2>
+  <p class="standfirst">2015 : des dirigeants du football mondial arrêtés à l'aube dans un palace de Zurich. <span class="hook">L'arme du DOJ était la même qu'aujourd'hui</span> — sa juridiction sur chaque dollar qui transite par une banque américaine.</p>
+  <p class="txt">Le précédent est écrasant. C'est précisément le passage des flux de corruption par des banques américaines qui avait permis au DOJ de décapiter la moitié du gotha du football sud-américain. Le schéma AFA–TourProdEnter reproduit la même vulnérabilité : des fonds d'une fédération étrangère, un intermédiaire opaque, et le système financier américain comme voie de passage.</p>
+  <p class="txt">Si les soupçons se confirment, c'est tout l'écosystème du football argentin qui vacille. S'ils ne se confirment pas, l'affaire restera comme le plus gros nuage jamais passé au-dessus d'un champion du monde en titre — en pleine défense de son trophée. Dans les deux cas, pour Claudio Tapia et Pablo Toviggino, le résultat qui compte ne se jouera pas face à la Suisse, mais dans un bureau du Département de la Justice. <strong>Et lui n'accorde pas de temps additionnel.</strong></p>
+</section>
+
+<!-- ================= FINALE : LE BUT ================= -->
+<section class="finale" id="finale">
+  <div class="net"></div>
+  <span class="kicker">90'+ · Coup de sifflet final</span>
+  <!-- Trophée Coupe du Monde -->
+  <svg class="trophy" viewBox="0 0 100 140" aria-hidden="true">
+    <g fill="#C3A24B">
+      <path d="M50 6 C30 6 22 20 24 36 C26 52 38 62 44 68 C46 70 46 74 44 78 L40 88 L60 88 L56 78 C54 74 54 70 56 68 C62 62 74 52 76 36 C78 20 70 6 50 6 Z"/>
+      <ellipse cx="50" cy="96" rx="16" ry="6"/>
+      <path d="M36 100 L64 100 L68 118 L32 118 Z"/>
+      <rect x="28" y="118" width="44" height="12" rx="3"/>
+    </g>
+  </svg>
+  <div class="goal-word">Vous savez<br>tout.</div>
+  <p class="verdict">L'enquête, elle, ne fait que commencer. Le DOJ tranchera dans les prochaines semaines — et quel que soit le score sur le terrain, <strong>ce verdict-là décidera de l'avenir du football argentin</strong>.</p>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="f-inner">
+    <div>
+      <div class="f-brand">CRYPTO<em>COMICS</em></div>
+      <p>Enquête réalisée par Crypto Comics. Finance, géopolitique et crypto — expliquées avec rigueur, sans langue de bois.</p>
+    </div>
+    <a class="tg" href="https://t.me/crypto_comiks" target="_blank" rel="noopener">Rejoindre notre Telegram →</a>
+  </div>
+  <div class="f-legal">Sources : La Nación, Fox, Infobae et presse internationale (juillet 2026). Enquête au stade préliminaire — aucune inculpation n'a été prononcée à la date de publication. Toutes les personnes et entités citées bénéficient de la présomption d'innocence. Les montants sont ceux rapportés par la presse et n'ont pas fait l'objet d'une confirmation judiciaire.</div>
+</footer>
+
+<script>
+/* ===== Progression = chrono + ballon sur la barre + parallaxe pelouse ===== */
+const prog = document.getElementById('progress');
+const pball = document.getElementById('progressBall');
+const minuteEl = document.getElementById('minute');
+const strips = document.getElementById('pitchStrips');
+const marks = document.getElementById('pitchMarks');
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ticking = false;
+function upd(){
+  const h = document.documentElement;
+  const y = h.scrollTop;
+  const pct = y / (h.scrollHeight - h.clientHeight);
+  prog.style.width = (pct*100) + '%';
+  pball.style.left = (pct*100) + '%';
+  const min = Math.round(pct * 90);
+  let label = min + "' ";
+  if (min === 0) label = "0' — COUP D'ENVOI";
+  else if (min >= 90) label = "90'+ — TEMPS ADDITIONNEL";
+  else if (min === 45) label = "45' — MI-TEMPS";
+  minuteEl.textContent = label;
+  if (!reduced) {
+    marks.style.transform = 'translateY(' + (-y * 0.42) + 'px)';
+    strips.style.transform = 'translateY(' + (-y * 0.18) + 'px)';
+  }
+}
+window.addEventListener('scroll', () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => { upd(); ticking = false; });
+}, {passive:true});
+upd();
+
+/* ===== Ballons qui rebondissent sur les titres ===== */
+const titleIO = new IntersectionObserver(es => {
+  es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('on-title'); titleIO.unobserve(e.target); }
+  });
+}, {threshold: .8});
+document.querySelectorAll('.ball-target').forEach(el => titleIO.observe(el));
+
+/* ===== LE BUT : confettis ===== */
+const finale = document.getElementById('finale');
+let scored = false;
+const brandColors = ['#87BEEA', '#C3A24B', '#EDEAE2'];
+function goal(){
+  if (scored) return;
+  scored = true;
+  finale.classList.add('scored');
+  if (reduced || typeof confetti === 'undefined') return;
+  const end = Date.now() + 1800;
+  (function frame(){
+    confetti({particleCount: 5, angle: 60, spread: 60, origin: {x: 0, y: .75}, colors: brandColors, ticks: 260, scalar: 1.05});
+    confetti({particleCount: 5, angle: 120, spread: 60, origin: {x: 1, y: .75}, colors: brandColors, ticks: 260, scalar: 1.05});
+    if (Date.now() < end) requestAnimationFrame(frame);
+  })();
+  setTimeout(() => confetti({particleCount: 170, spread: 100, startVelocity: 42, origin: {y: .7}, colors: brandColors, ticks: 300}), 250);
+}
+new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) goal(); });
+}, {threshold: .45}).observe(finale);
+
+/* ===== Reveal ===== */
+const io = new IntersectionObserver(es => {
+  es.forEach(e => { if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target);} });
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ===== Charts ===== */
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.color = 'rgba(237,234,226,.55)';
+
+new Chart(document.getElementById('donut'),{
+  type:'doughnut',
+  data:{
+    labels:['Dépenses identifiables','Flux inexpliqués'],
+    datasets:[{
+      data:[203,57],
+      backgroundColor:['#87BEEA','#C3A24B'],
+      borderColor:'#181C18',borderWidth:5,hoverOffset:6
+    }]
+  },
+  options:{
+    maintainAspectRatio:false,cutout:'66%',
+    plugins:{
+      legend:{position:'bottom',labels:{boxWidth:12,padding:18,font:{size:11}}},
+      tooltip:{callbacks:{label:c=>' '+c.parsed+' M$'}}
+    }
+  }
+});
+
+new Chart(document.getElementById('bars'),{
+  type:'bar',
+  data:{
+    labels:['Reste à l\u2019AFA','Commission 30 %','Logistique 10 %'],
+    datasets:[{
+      data:[60,30,10],
+      backgroundColor:['#87BEEA','#C3A24B','#C0392B'],
+      borderRadius:2,maxBarThickness:58
+    }]
+  },
+  options:{
+    maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.parsed.y+' $ sur 100 $'}}},
+    scales:{
+      y:{max:70,grid:{color:'rgba(237,234,226,.08)'},ticks:{callback:v=>v+' $'}},
+      x:{grid:{display:false},ticks:{font:{size:10}}}
+    }
+  }
+});
+</script>
+</body>
+</html>
